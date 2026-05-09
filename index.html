@@ -1,0 +1,314 @@
+﻿<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<title>TRINITAS 스마트 공정 로그</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;700&family=IBM+Plex+Sans+KR:wght@300;400;500;700&display=swap');
+  :root {
+    --bg: #0d0f0f; --surface: #151919; --surface2: #1c2222; --border: #2a3333;
+    --accent: #4db8ff; --accent2: #ffd166; --warn: #ffd166; --text: #e8efef;
+    --text2: #8a9e9e; --red: #ffc300; --danger: #ff6b6b;
+    --proc1: #4db8ff; --proc2: #a78bfa; --proc3: #ffd166;
+    --proc4: #ff9f43; --proc5: #26de81; --proc6: #fd9644;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { background: var(--bg); color: var(--text); font-family: 'IBM Plex Sans KR', sans-serif; min-height: 100vh; overflow-x: hidden; }
+  #loginGate { position: fixed; inset: 0; background: var(--bg); z-index: 9000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 32px; }
+  #loginGate.hidden { display: none; }
+  .login-logo { font-family: 'IBM Plex Mono', monospace; font-size: 28px; font-weight: 700; letter-spacing: 6px; color: var(--accent); }
+  .login-sub { font-size: 12px; color: var(--text2); letter-spacing: 3px; font-family: 'IBM Plex Mono', monospace; margin-top: -20px; }
+  .login-desc { font-size: 13px; color: var(--text2); text-align: center; line-height: 2; }
+  .login-btn { display: flex; align-items: center; gap: 12px; background: #fff; color: #333; font-family: 'IBM Plex Sans KR', sans-serif; font-size: 15px; font-weight: 500; padding: 14px 28px; border-radius: 10px; border: none; cursor: pointer; transition: all 0.15s; }
+  .login-btn img { width: 20px; height: 20px; }
+  .header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; }
+  .header-logo { font-family: 'IBM Plex Mono', monospace; font-size: 13px; font-weight: 700; letter-spacing: 3px; color: var(--accent); }
+  .header-sub { font-size: 10px; color: var(--text2); margin-top: 2px; font-family: 'IBM Plex Mono', monospace; }
+  .header-right { display: flex; gap: 8px; align-items: center; }
+  .user-badge { font-size: 11px; color: var(--text2); font-family: 'IBM Plex Mono', monospace; }
+  .logout-btn { background: none; border: 1px solid var(--border); color: var(--text2); font-size: 10px; padding: 4px 8px; border-radius: 5px; cursor: pointer; font-family: 'IBM Plex Mono', monospace; }
+  .nav { display: flex; background: var(--surface); border-bottom: 1px solid var(--border); }
+  .nav-btn { flex: 1; padding: 11px 6px; background: none; border: none; color: var(--text2); font-family: 'IBM Plex Sans KR', sans-serif; font-size: 12px; font-weight: 500; cursor: pointer; border-bottom: 2px solid transparent; transition: all 0.2s; }
+  .nav-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .screen { display: none; padding: 16px; }
+  .screen.active { display: block; }
+  .sync-bar { padding: 8px 12px; border-radius: 8px; font-size: 11px; font-family: 'IBM Plex Mono', monospace; margin-bottom: 14px; border: 1px solid var(--border); color: var(--text2); }
+  .sync-bar.ok { border-color: rgba(77,184,255,0.4); color: #4db8ff; background: rgba(77,184,255,0.05); }
+  .sync-bar.err { border-color: rgba(255,107,107,0.4); color: #ff6b6b; }
+  .section-title { font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: var(--text2); margin-bottom: 14px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 13px 18px; border-radius: 8px; border: none; font-family: 'IBM Plex Sans KR', sans-serif; font-size: 14px; font-weight: 500; cursor: pointer; transition: all 0.15s; }
+  .btn-primary { background: var(--accent); color: #000; width: 100%; }
+  .btn-primary:disabled { background: var(--border); color: var(--text2); cursor: not-allowed; }
+  .btn-danger { background: var(--danger); color: #fff; width: 100%; }
+  .btn-warn { background: var(--red); color: #000; width: 100%; }
+  .btn-outline { background: none; border: 1px solid var(--border); color: var(--text); width: 100%; }
+  .btn-sm { padding: 7px 12px; font-size: 12px; width: auto; }
+  .flex-row { display: flex; gap: 8px; }
+  .flex-row .btn { flex: 1; }
+  .gap-8 { display: flex; flex-direction: column; gap: 8px; }
+  .mt-12 { margin-top: 12px; } .mt-16 { margin-top: 16px; } .mt-20 { margin-top: 20px; }
+  .form-group { margin-bottom: 14px; }
+  .form-label { display: block; font-size: 11px; font-family: 'IBM Plex Mono', monospace; color: var(--text2); letter-spacing: 1px; margin-bottom: 7px; text-transform: uppercase; }
+  .form-select, .form-input, .form-textarea { width: 100%; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-family: 'IBM Plex Sans KR', sans-serif; font-size: 15px; padding: 13px 14px; outline: none; transition: border-color 0.2s; -webkit-appearance: none; }
+  .form-select:focus, .form-input:focus, .form-textarea:focus { border-color: var(--accent); }
+  .form-textarea { resize: vertical; min-height: 80px; }
+  .session-bar { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; margin-bottom: 16px; display: flex; align-items: center; justify-content: space-between; }
+  .session-bar.active-session { border-color: var(--accent); background: rgba(77,184,255,0.05); }
+  .session-info { font-size: 12px; color: var(--text2); font-family: 'IBM Plex Mono', monospace; }
+  .session-info strong { color: var(--text); font-size: 14px; display: block; margin-bottom: 2px; }
+  .session-dot { width: 10px; height: 10px; border-radius: 50%; background: #555; flex-shrink: 0; }
+  .session-dot.recording { background: #ffc300; animation: pulse 1.2s infinite; box-shadow: 0 0 8px #ffc300; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+  .proc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+  .proc-chip { padding: 12px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface2); color: var(--text2); font-size: 12px; font-family: 'IBM Plex Sans KR', sans-serif; cursor: pointer; transition: all 0.15s; text-align: center; line-height: 1.5; }
+  .proc-chip.sel-1 { border-color: var(--proc1); color: var(--proc1); background: rgba(77,184,255,0.08); }
+  .proc-chip.sel-2 { border-color: var(--proc2); color: var(--proc2); background: rgba(167,139,250,0.08); }
+  .proc-chip.sel-3 { border-color: var(--proc3); color: var(--proc3); background: rgba(255,209,102,0.08); }
+  .proc-chip.sel-4 { border-color: var(--proc4); color: var(--proc4); background: rgba(255,159,67,0.08); }
+  .proc-chip.sel-5 { border-color: var(--proc5); color: var(--proc5); background: rgba(38,222,129,0.08); }
+  .proc-chip.sel-6 { border-color: var(--proc6); color: var(--proc6); background: rgba(253,150,68,0.08); }
+  .record-panel { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 14px; }
+  .record-panel-title { font-size: 11px; font-family: 'IBM Plex Mono', monospace; color: var(--text2); letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 14px; }
+  .photo-thumb-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 12px; }
+  .photo-thumb { aspect-ratio: 1; border-radius: 6px; overflow: hidden; position: relative; }
+  .photo-thumb img { width: 100%; height: 100%; object-fit: cover; }
+  .photo-thumb-del { position: absolute; top: 3px; right: 3px; background: rgba(0,0,0,0.75); border: none; color: #fff; border-radius: 50%; width: 22px; height: 22px; font-size: 11px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .add-photo-cell { aspect-ratio: 1; border-radius: 6px; border: 2px dashed var(--border); display: flex; align-items: center; justify-content: center; font-size: 22px; color: var(--text2); cursor: pointer; }
+  input[type="file"] { display: none; }
+  .voice-btn { width: 100%; height: 52px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface2); color: var(--text); font-size: 14px; font-family: 'IBM Plex Sans KR', sans-serif; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; transition: all 0.15s; margin-bottom: 10px; }
+  .voice-btn.recording { background: rgba(255,195,0,0.1); border-color: var(--red); color: var(--red); }
+  .voice-indicator { display: flex; gap: 3px; align-items: center; }
+  .voice-bar { width: 3px; height: 12px; background: var(--red); border-radius: 2px; animation: voiceAnim 0.6s infinite alternate; }
+  .voice-bar:nth-child(2){animation-delay:.1s;height:18px} .voice-bar:nth-child(3){animation-delay:.2s;height:10px} .voice-bar:nth-child(4){animation-delay:.15s;height:20px} .voice-bar:nth-child(5){animation-delay:.05s;height:14px}
+  @keyframes voiceAnim { from{transform:scaleY(0.5)} to{transform:scaleY(1.3)} }
+  .entry-list { display: flex; flex-direction: column; gap: 10px; }
+  .entry-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+  .entry-card-header { padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border); }
+  .entry-tag { font-size: 10px; font-weight: 500; padding: 3px 9px; border-radius: 12px; font-family: 'IBM Plex Mono', monospace; }
+  .tag-1{background:rgba(77,184,255,0.15);color:var(--proc1)} .tag-2{background:rgba(167,139,250,0.15);color:var(--proc2)} .tag-3{background:rgba(255,209,102,0.15);color:var(--proc3)} .tag-4{background:rgba(255,159,67,0.15);color:var(--proc4)} .tag-5{background:rgba(38,222,129,0.15);color:var(--proc5)} .tag-6{background:rgba(253,150,68,0.15);color:var(--proc6)}
+  .entry-time { font-size: 11px; color: var(--text2); font-family: 'IBM Plex Mono', monospace; }
+  .entry-card-body { padding: 10px 12px; }
+  .entry-desc { font-size: 14px; line-height: 1.6; color: var(--text); margin-bottom: 6px; }
+  .entry-photos { display: flex; gap: 6px; overflow-x: auto; }
+  .entry-photos img { height: 64px; border-radius: 5px; flex-shrink: 0; cursor: pointer; }
+  .entry-del-btn { background: none; border: none; color: var(--text2); font-size: 15px; cursor: pointer; padding: 2px 5px; }
+  .ai-report { background: rgba(77,184,255,0.04); border: 1px solid rgba(77,184,255,0.2); border-radius: 10px; padding: 14px; margin-top: 14px; }
+  .ai-report-title { font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--accent); letter-spacing: 1.5px; margin-bottom: 10px; }
+  .ai-report-content { font-size: 13px; line-height: 1.8; color: var(--text); white-space: pre-wrap; }
+  .spinner { width: 16px; height: 16px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #progressModal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.88); z-index: 8000; align-items: center; justify-content: center; }
+  #progressModal.open { display: flex; }
+  .progress-box { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 28px 24px; width: 90%; max-width: 380px; }
+  .progress-title { font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: var(--accent); letter-spacing: 1.5px; margin-bottom: 20px; }
+  .progress-step { font-size: 13px; color: var(--text2); margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+  .progress-step.done { color: var(--proc5); }
+  .progress-step.active { color: var(--text); }
+  .progress-step .step-icon { font-size: 14px; width: 18px; text-align: center; }
+  .progress-bar-wrap { background: var(--surface2); border-radius: 4px; height: 4px; margin-top: 20px; overflow: hidden; }
+  .progress-bar { height: 100%; background: var(--accent); border-radius: 4px; transition: width 0.4s ease; }
+  .progress-err { font-size: 12px; color: var(--danger); margin-top: 12px; line-height: 1.6; }
+  .filter-bar { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 14px; }
+  .filter-chip { padding: 6px 12px; border-radius: 20px; border: 1px solid var(--border); background: none; color: var(--text2); font-size: 12px; font-family: 'IBM Plex Sans KR', sans-serif; white-space: nowrap; cursor: pointer; transition: all 0.15s; }
+  .filter-chip.active { background: var(--surface2); border-color: var(--accent); color: var(--accent); }
+  .session-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; margin-bottom: 10px; overflow: hidden; }
+  .session-card-header { padding: 12px 14px; display: flex; justify-content: space-between; align-items: flex-start; cursor: pointer; }
+  .session-meta { font-size: 11px; color: var(--text2); font-family: 'IBM Plex Mono', monospace; margin-top: 2px; }
+  .session-card-body { padding: 12px 14px; border-top: 1px solid var(--border); display: none; }
+  .session-card-body.open { display: block; }
+  .count-badge { font-size: 11px; font-family: 'IBM Plex Mono', monospace; background: var(--surface2); border: 1px solid var(--border); padding: 2px 9px; border-radius: 12px; color: var(--text2); white-space: nowrap; }
+  .sheets-link { font-size: 11px; color: var(--accent); font-family: 'IBM Plex Mono', monospace; text-decoration: none; }
+  .empty { text-align: center; padding: 48px 20px; color: var(--text2); font-size: 13px; line-height: 2; }
+  .empty-icon { font-size: 36px; margin-bottom: 12px; }
+  .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.93); z-index: 9999; align-items: center; justify-content: center; }
+  .modal.open { display: flex; }
+  .modal img { max-width: 95vw; max-height: 90vh; border-radius: 8px; }
+  .modal-close { position: absolute; top: 18px; right: 18px; background: rgba(255,255,255,0.1); border: none; color: #fff; font-size: 22px; width: 42px; height: 42px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .settings-section { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-bottom: 14px; }
+  .settings-section-title { font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--text2); letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 12px; }
+  .settings-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+  .settings-row:last-child { border-bottom: none; }
+  .settings-val { font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--accent); }
+</style>
+</head>
+<body>
+<div id="loginGate">
+  <div><div class="login-logo">TRINITAS</div><div class="login-sub" style="text-align:center;margin-top:6px">SMART PROCESS LOG</div></div>
+  <div class="login-desc">Google 계정으로 로그인하여<br>공정 기록을 시작하세요</div>
+  <button class="login-btn" onclick="handleGoogleLogin()">
+    <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="G">
+    Google 계정으로 로그인
+  </button>
+  <div id="loginError" style="font-size:12px;color:var(--danger);display:none">로그인 실패. 다시 시도해주세요.</div>
+</div>
+<div id="appBody" style="display:none">
+  <div class="header">
+    <div><div class="header-logo">TRINITAS</div><div class="header-sub">SMART PROCESS LOG</div></div>
+    <div class="header-right">
+      <div class="user-badge" id="userBadge"></div>
+      <button class="logout-btn" onclick="doLogout()">로그아웃</button>
+      <div class="session-dot" id="sessionDot"></div>
+    </div>
+  </div>
+  <div class="nav">
+    <button class="nav-btn active" onclick="showScreen('record')">기록</button>
+    <button class="nav-btn" onclick="showScreen('session')">세션</button>
+    <button class="nav-btn" onclick="showScreen('history')">이력</button>
+    <button class="nav-btn" onclick="showScreen('settings')">설정</button>
+  </div>
+  <div class="screen active" id="screen-record">
+    <div class="sync-bar" id="syncBar">⏳ 초기화 중...</div>
+    <div id="no-session"><div class="empty"><div class="empty-icon">🔧</div><div>진행 중인 세션이 없습니다<br>세션을 시작해주세요</div></div><button class="btn btn-primary" onclick="showScreen('session')">＋ 새 세션 시작</button></div>
+    <div id="active-session-ui" style="display:none">
+      <div class="session-bar active-session"><div class="session-info"><strong id="active-session-label">-</strong><span id="active-session-time">-</span></div><div class="session-dot recording"></div></div>
+      <div class="record-panel">
+        <div class="record-panel-title">항목 추가</div>
+        <div class="form-label">공정 분류</div>
+        <div class="proc-grid" id="procGrid">
+          <button class="proc-chip" data-proc="1" onclick="selectProc(this)">①자재 입고<br>및 가공</button>
+          <button class="proc-chip" data-proc="2" onclick="selectProc(this)">②본체<br>골격 제작</button>
+          <button class="proc-chip" data-proc="3" onclick="selectProc(this)">③조립<br>및 배선</button>
+          <button class="proc-chip" data-proc="4" onclick="selectProc(this)">④드럼 정렬<br>(핵심)</button>
+          <button class="proc-chip" data-proc="5" onclick="selectProc(this)">⑤연소<br>최적화</button>
+          <button class="proc-chip" data-proc="6" onclick="selectProc(this)">⑥시즈닝<br>및 린싱</button>
+        </div>
+        <div class="photo-thumb-grid" id="photoThumbGrid"><div class="add-photo-cell" onclick="triggerPhoto()">＋</div></div>
+        <div class="flex-row" style="margin-bottom:10px">
+          <button class="btn btn-outline btn-sm" onclick="triggerCamera()" style="flex:1">📷 촬영</button>
+          <button class="btn btn-outline btn-sm" onclick="triggerGallery()" style="flex:1">🖼 갤러리</button>
+        </div>
+        <input type="file" id="photoInputCamera" accept="image/*" capture="environment" multiple onchange="handlePhotos(this)">
+        <input type="file" id="photoInputGallery" accept="image/*" multiple onchange="handlePhotos(this)">
+        <button class="voice-btn" id="voiceBtn" onclick="toggleVoice()"><span id="voiceBtnIcon">🎙</span><span id="voiceBtnText">음성으로 설명하기</span></button>
+        <div class="form-group"><label class="form-label">내용</label><textarea class="form-textarea" id="entryDesc" placeholder="작업 내용을 입력하세요" rows="4"></textarea></div>
+        <button class="btn btn-primary" onclick="addEntry()">✓ 항목 저장</button>
+      </div>
+      <div class="section-title">이번 세션 기록 (<span id="entryCount">0</span>건)</div>
+      <div class="entry-list" id="entryList"><div class="empty"><div class="empty-icon">📋</div><div>아직 기록된 항목이 없습니다</div></div></div>
+    </div>
+  </div>
+  <div class="screen" id="screen-session">
+    <div id="start-session-form">
+      <div class="section-title">새 세션 시작</div>
+      <div class="form-group"><label class="form-label">모델</label><select class="form-select" id="sessionModel"><option value="T2">T2 (2kg)</option><option value="T7" selected>T7 (7kg)</option><option value="T15">T15 (15kg)</option></select></div>
+      <div class="form-group"><label class="form-label">시리얼 / 호기</label><input class="form-input" id="sessionSerial" placeholder="예: T7-2026-001"></div>
+      <div class="form-group"><label class="form-label">담당자</label><input class="form-input" id="sessionWorker" placeholder="이름"></div>
+      <div class="form-group"><label class="form-label">비고</label><textarea class="form-textarea" id="sessionNote" placeholder="특이사항, 업그레이드 버전 등" rows="2"></textarea></div>
+      <button class="btn btn-primary" onclick="startSession()">▶ 세션 시작</button>
+    </div>
+    <div id="end-session-form" style="display:none">
+      <div class="section-title">현재 세션</div>
+      <div class="session-bar active-session" style="margin-bottom:20px"><div class="session-info"><strong id="session-end-label">-</strong><span id="session-end-time">-</span></div><div class="session-dot recording"></div></div>
+      <div class="ai-report" id="aiReportArea" style="display:none"><div class="ai-report-title">▸ AI 분석 리포트</div><div class="ai-report-content" id="aiReportContent"></div></div>
+      <div class="mt-20 gap-8">
+        <button class="btn btn-warn" id="endSessionBtn" onclick="endSession()">■ 세션 종료 및 저장</button>
+        <div style="font-size:11px;color:var(--text2);text-align:center;line-height:1.8">종료 시 AI 분류 → Google Sheets 저장 → Drive 폴더 생성이 자동으로 진행됩니다</div>
+      </div>
+    </div>
+  </div>
+  <div class="screen" id="screen-history">
+    <div class="section-title">전체 공정 이력</div>
+    <div class="form-group" style="margin-bottom:10px"><input class="form-input" id="searchInput" placeholder="🔍 키워드 검색" oninput="searchHistory(this.value)" style="font-size:14px"></div>
+    <div class="filter-bar"><button class="filter-chip active" onclick="filterHistory('all',this)">전체</button><button class="filter-chip" onclick="filterHistory('T2',this)">T2</button><button class="filter-chip" onclick="filterHistory('T7',this)">T7</button><button class="filter-chip" onclick="filterHistory('T15',this)">T15</button></div>
+    <div id="historyList"><div class="empty"><div class="empty-icon">📂</div><div>저장된 세션이 없습니다</div></div></div>
+  </div>
+  <div class="screen" id="screen-settings">
+    <div class="section-title">설정</div>
+    <div class="settings-section">
+      <div class="settings-section-title">Google 연동 상태</div>
+      <div class="settings-row"><span>계정</span><span class="settings-val" id="settingsUser">-</span></div>
+      <div class="settings-row"><span>Google Drive</span><span class="settings-val" id="settingsDrive">-</span></div>
+      <div class="settings-row"><span>Google Sheets</span><span class="settings-val" id="settingsSheets">-</span></div>
+      <div class="settings-row"><span>Sheets ID</span><span class="settings-val" id="settingsSheetsId" style="font-size:10px;max-width:140px;overflow:hidden;text-overflow:ellipsis">미설정</span></div>
+    </div>
+    <div class="settings-section">
+      <div class="settings-section-title">Sheets 연동 설정</div>
+      <div class="form-group">
+        <label class="form-label">Google Sheets ID</label>
+        <input class="form-input" id="sheetsIdInput" placeholder="스프레드시트 URL 또는 ID" style="font-size:13px">
+        <div style="font-size:11px;color:var(--text2);margin-top:6px;line-height:1.7">예: https://docs.google.com/spreadsheets/d/<b style="color:var(--accent)">여기가 ID</b>/edit</div>
+      </div>
+      <button class="btn btn-primary btn-sm" onclick="saveSheetsId()" style="width:100%">저장</button>
+    </div>
+    <div class="settings-section">
+      <div class="settings-section-title">데이터</div>
+      <div class="gap-8">
+        <button class="btn btn-outline" onclick="exportLocalData()">📥 로컬 데이터 JSON 내보내기</button>
+        <button class="btn btn-danger" onclick="clearLocalData()">🗑 로컬 캐시 초기화</button>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="progressModal"><div class="progress-box"><div class="progress-title">▸ 세션 저장 중...</div><div id="progressSteps"></div><div class="progress-bar-wrap"><div class="progress-bar" id="progressBar" style="width:0%"></div></div><div class="progress-err" id="progressErr" style="display:none"></div><button class="btn btn-outline btn-sm mt-16" id="progressCloseBtn" onclick="closeProgressModal()" style="display:none;width:100%">닫기</button></div></div>
+<div class="modal" id="imgModal" onclick="closeModal()"><button class="modal-close">✕</button><img id="modalImg" src=""></div>
+<script>
+const PROC_NAMES={'1':'자재입고및가공','2':'본체골격제작','3':'조립및배선','4':'드럼정렬','5':'연소최적화','6':'시즈닝및린싱'};
+const PROC_LABELS={'1':'①자재 입고 및 가공','2':'②본체 골격 제작','3':'③조립 및 배선','4':'④드럼 정렬','5':'⑤연소 최적화','6':'⑥시즈닝 및 린싱'};
+const CLIENT_ID='952808780758-hhsvtcmj43j455mduf471ppjnr702ug3.apps.googleusercontent.com';
+let gToken=null,gUserEmail='',sheetsId=localStorage.getItem('trinitas_sheets_id')||'';
+let state={currentSession:null,entries:[],sessions:[],currentPhotos:[],selectedProc:null,isRecording:false,recognition:null};
+loadLocalData();initGoogle();
+function loadLocalData(){try{const s=localStorage.getItem('trinitas_sessions_v2');if(s)state.sessions=JSON.parse(s);}catch(e){}}
+function saveLocalData(){try{localStorage.setItem('trinitas_sessions_v2',JSON.stringify(state.sessions));}catch(e){}}
+function initGoogle(){let a=0;const t=setInterval(()=>{a++;if(typeof google!=='undefined'&&google.accounts){clearInterval(t);const s=sessionStorage.getItem('g_token');if(s){gToken=s;gUserEmail='Google 연결됨';showApp();}}else if(a>30){clearInterval(t);document.getElementById('loginError').textContent='Google 스크립트 로딩 실패. 새로고침 후 시도해주세요.';document.getElementById('loginError').style.display='block';}},500);}
+function handleGoogleLogin(){if(typeof google==='undefined'||!google.accounts){document.getElementById('loginError').style.display='block';return;}const client=google.accounts.oauth2.initTokenClient({client_id:CLIENT_ID,scope:'https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/spreadsheets',callback:async(resp)=>{if(resp.error){document.getElementById('loginError').style.display='block';return;}gToken=resp.access_token;sessionStorage.setItem('g_token',gToken);gUserEmail='Google 연결됨';showApp();}});client.requestAccessToken();}
+function showApp(){document.getElementById('loginGate').classList.add('hidden');document.getElementById('appBody').style.display='block';document.getElementById('userBadge').textContent=gUserEmail;document.getElementById('settingsUser').textContent=gUserEmail;document.getElementById('settingsDrive').textContent='연결됨';document.getElementById('settingsSheets').textContent=sheetsId?'설정됨':'미설정';document.getElementById('settingsSheetsId').textContent=sheetsId||'미설정';if(sheetsId)document.getElementById('sheetsIdInput').value=sheetsId;updateUI();setSyncBar('ok','☁ Google 연결됨');}
+function doLogout(){if(!confirm('로그아웃하시겠습니까?'))return;gToken=null;gUserEmail='';sessionStorage.removeItem('g_token');document.getElementById('loginGate').classList.remove('hidden');document.getElementById('appBody').style.display='none';}
+function setSyncBar(cls,msg){const b=document.getElementById('syncBar');if(!b)return;b.className='sync-bar'+(cls?' '+cls:'');b.textContent=msg;}
+function showScreen(name){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));document.getElementById('screen-'+name).classList.add('active');const map={record:0,session:1,history:2,settings:3};document.querySelectorAll('.nav-btn')[map[name]].classList.add('active');if(name==='history')renderHistory('all');}
+function updateUI(){const h=!!state.currentSession;document.getElementById('no-session').style.display=h?'none':'block';document.getElementById('active-session-ui').style.display=h?'block':'none';document.getElementById('start-session-form').style.display=h?'none':'block';document.getElementById('end-session-form').style.display=h?'block':'none';document.getElementById('sessionDot').className='session-dot'+(h?' recording':'');if(h){const l=state.currentSession.model+' · '+state.currentSession.serial,t=formatDate(state.currentSession.startTime);document.getElementById('active-session-label').textContent=l;document.getElementById('active-session-time').textContent=t;document.getElementById('session-end-label').textContent=l;document.getElementById('session-end-time').textContent=t;}renderEntries();renderPhotoThumbs();}
+function startSession(){const model=document.getElementById('sessionModel').value,serial=document.getElementById('sessionSerial').value||'-',worker=document.getElementById('sessionWorker').value||'-',note=document.getElementById('sessionNote').value;state.currentSession={id:Date.now(),model,serial,worker,note,startTime:new Date().toISOString(),endTime:null,entries:[],sheetsUrl:null};state.entries=[];updateUI();showScreen('record');}
+async function endSession(){if(!state.currentSession)return;if(state.entries.length===0){if(!confirm('기록된 항목이 없습니다. 그래도 종료하시겠습니까?'))return;}if(!confirm('세션을 종료하고 저장하시겠습니까?'))return;if(!sheetsId){alert('설정 탭에서 Google Sheets ID를 먼저 입력해주세요.');showScreen('settings');return;}document.getElementById('endSessionBtn').disabled=true;state.currentSession.endTime=new Date().toISOString();state.currentSession.entries=JSON.parse(JSON.stringify(state.entries));openProgressModal();await runSaveFlow(state.currentSession);}
+function selectProc(btn){document.querySelectorAll('#procGrid .proc-chip').forEach(b=>b.className='proc-chip');const p=btn.dataset.proc;btn.classList.add('sel-'+p);state.selectedProc=p;}
+function addEntry(){const desc=document.getElementById('entryDesc').value.trim();if(!desc&&state.currentPhotos.length===0){alert('내용 또는 사진을 추가해주세요.');return;}if(!state.selectedProc){alert('공정을 선택해주세요.');return;}state.entries.unshift({id:Date.now(),proc:state.selectedProc,procName:PROC_NAMES[state.selectedProc],desc,photos:[...state.currentPhotos],time:new Date().toISOString()});document.getElementById('entryDesc').value='';state.currentPhotos=[];state.selectedProc=null;document.querySelectorAll('#procGrid .proc-chip').forEach(b=>b.className='proc-chip');renderPhotoThumbs();renderEntries();}
+function deleteEntry(id){if(!confirm('삭제하시겠습니까?'))return;state.entries=state.entries.filter(e=>e.id!==id);renderEntries();}
+function renderEntries(){const list=document.getElementById('entryList');document.getElementById('entryCount').textContent=state.entries.length;if(state.entries.length===0){list.innerHTML='<div class="empty"><div class="empty-icon">📋</div><div>아직 기록된 항목이 없습니다</div></div>';return;}list.innerHTML=state.entries.map(e=>'<div class="entry-card"><div class="entry-card-header"><span class="entry-tag tag-'+e.proc+'">'+(PROC_LABELS[e.proc]||e.procName)+'</span><div style="display:flex;align-items:center;gap:6px"><span class="entry-time">'+formatTime(e.time)+'</span><button class="entry-del-btn" onclick="deleteEntry('+e.id+')">✕</button></div></div><div class="entry-card-body">'+(e.desc?'<div class="entry-desc">'+e.desc+'</div>':'')+(e.photos&&e.photos.length>0?'<div class="entry-photos">'+e.photos.map(p=>'<img src="'+p+'" onclick="openModal(''+p+'')">').join('')+'</div>':'')+'</div></div>').join('');}
+function triggerPhoto(){document.getElementById('photoInputGallery').click();}
+function triggerCamera(){document.getElementById('photoInputCamera').click();}
+function triggerGallery(){document.getElementById('photoInputGallery').click();}
+function handlePhotos(input){Array.from(input.files).forEach(file=>{const r=new FileReader();r.onload=e=>{state.currentPhotos.push(e.target.result);renderPhotoThumbs();};r.readAsDataURL(file);});input.value='';}
+function renderPhotoThumbs(){const grid=document.getElementById('photoThumbGrid');grid.innerHTML='';state.currentPhotos.forEach((src,i)=>{const d=document.createElement('div');d.className='photo-thumb';d.innerHTML='<img src="'+src+'" onclick="openModal(''+src+'')"><button class="photo-thumb-del" onclick="removePhoto('+i+')">✕</button>';grid.appendChild(d);});const add=document.createElement('div');add.className='add-photo-cell';add.textContent='＋';add.onclick=triggerPhoto;grid.appendChild(add);}
+function removePhoto(i){state.currentPhotos.splice(i,1);renderPhotoThumbs();}
+function toggleVoice(){if(!('webkitSpeechRecognition'in window)&&!('SpeechRecognition'in window)){alert('Chrome을 사용해주세요.');return;}if(state.isRecording){state.recognition&&state.recognition.stop();return;}const SR=window.SpeechRecognition||window.webkitSpeechRecognition;state.recognition=new SR();state.recognition.lang='ko-KR';state.recognition.continuous=true;state.recognition.interimResults=true;state.recognition.onstart=()=>{state.isRecording=true;const b=document.getElementById('voiceBtn');b.classList.add('recording');document.getElementById('voiceBtnText').textContent='녹음 중... (탭하여 중지)';document.getElementById('voiceBtnIcon').innerHTML='<div class="voice-indicator"><div class="voice-bar"></div><div class="voice-bar"></div><div class="voice-bar"></div><div class="voice-bar"></div><div class="voice-bar"></div></div>';};state.recognition.onresult=(event)=>{let t='';for(let i=0;i<event.results.length;i++)t+=event.results[i][0].transcript;document.getElementById('entryDesc').value=t;};state.recognition.onend=()=>{state.isRecording=false;const b=document.getElementById('voiceBtn');b.classList.remove('recording');document.getElementById('voiceBtnText').textContent='음성으로 설명하기';document.getElementById('voiceBtnIcon').textContent='🎙';};state.recognition.start();}
+const SAVE_STEPS=[{id:'s1',label:'AI 분류 및 특이사항 추출'},{id:'s2',label:'Drive 폴더 구조 생성'},{id:'s3',label:'사진 Drive 업로드'},{id:'s4',label:'Google Sheets 기록'},{id:'s5',label:'완료'}];
+function openProgressModal(){const modal=document.getElementById('progressModal');document.getElementById('progressSteps').innerHTML=SAVE_STEPS.map(s=>'<div class="progress-step" id="ps-'+s.id+'"><span class="step-icon">○</span>'+s.label+'</div>').join('');document.getElementById('progressBar').style.width='0%';document.getElementById('progressErr').style.display='none';document.getElementById('progressCloseBtn').style.display='none';modal.classList.add('open');}
+function closeProgressModal(){document.getElementById('progressModal').classList.remove('open');}
+function setStep(id,status){const el=document.getElementById('ps-'+id);if(!el)return;const icon=el.querySelector('.step-icon');if(status==='active'){el.className='progress-step active';icon.textContent='◉';}else if(status==='done'){el.className='progress-step done';icon.textContent='✓';}else if(status==='err'){el.className='progress-step';icon.textContent='✕';el.style.color='var(--danger)';}}
+function setProgress(pct){document.getElementById('progressBar').style.width=pct+'%';}
+function showProgressErr(msg){const e=document.getElementById('progressErr');e.textContent=msg;e.style.display='block';document.getElementById('progressCloseBtn').style.display='block';}
+async function runSaveFlow(session){let aiResult=null,driveFolderIds={},photoLinks=[],sheetsResult=null;
+setStep('s1','active');setProgress(5);
+try{aiResult=await aiClassify(session);setStep('s1','done');setProgress(20);}catch(e){setStep('s1','err');aiResult={summary:'(AI 분류 실패)',specialNotes:''};setProgress(20);}
+setStep('s2','active');setProgress(25);
+try{driveFolderIds=await ensureDriveFolders(session);setStep('s2','done');setProgress(40);}catch(e){setStep('s2','err');showProgressErr('Drive 폴더 생성 실패: '+e.message);return;}
+setStep('s3','active');setProgress(45);
+try{photoLinks=await uploadPhotos(session,driveFolderIds);setStep('s3','done');setProgress(70);}catch(e){setStep('s3','err');photoLinks=session.entries.map(()=>[]);setProgress(70);}
+setStep('s4','active');setProgress(75);
+try{sheetsResult=await appendToSheets(session,aiResult,photoLinks);setStep('s4','done');setProgress(90);}catch(e){setStep('s4','err');showProgressErr('Sheets 기록 실패: '+e.message+'\n\n로컬에는 저장됩니다.');}
+setStep('s5','done');setProgress(100);
+session.aiSummary=aiResult.summary;session.aiSpecial=aiResult.specialNotes;session.sheetsUrl=sheetsResult||null;state.sessions.unshift(session);saveLocalData();
+const ra=document.getElementById('aiReportArea'),rc=document.getElementById('aiReportContent');if(ra&&rc&&aiResult.summary){ra.style.display='block';rc.textContent=aiResult.summary+(aiResult.specialNotes?'\n\n[특이사항]\n'+aiResult.specialNotes:'');}
+document.getElementById('progressCloseBtn').style.display='block';document.getElementById('progressCloseBtn').onclick=()=>{closeProgressModal();state.currentSession=null;state.entries=[];state.currentPhotos=[];state.selectedProc=null;const ai2=document.getElementById('aiReportArea');if(ai2)ai2.style.display='none';document.getElementById('endSessionBtn').disabled=false;updateUI();showScreen('history');};setSyncBar('ok','☁ 저장 완료 · '+formatTime(new Date().toISOString()));}
+async function aiClassify(session){const entriesText=session.entries.map((e,i)=>(i+1)+'. ['+PROC_LABELS[e.proc]+'] '+(e.desc||'(텍스트 없음)')+' ('+formatTime(e.time)+')').join('\n');const prompt='커피 로스터기 제조 전문가로서 아래 TRINITAS '+session.model+' 공정 기록을 분석하세요.\n\n모델: '+session.model+' / 시리얼: '+session.serial+' / 담당: '+session.worker+'\n일시: '+formatDate(session.startTime)+' ~ '+formatDate(session.endTime)+'\n비고: '+(session.note||'없음')+'\n\n기록 항목 ('+session.entries.length+'건):\n'+entriesText+'\n\n다음 형식으로 작성하세요:\n[요약]\n전체 작업 내용을 2~3문장으로 요약.\n\n[공정별 특이사항]\n각 공정에서 주목할 사항, 개선점, 주의사항을 항목으로 정리.\n\n[다음 조립 시 반영사항]\n이번 기록에서 도출된 표준화·개선 포인트.';const resp=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,messages:[{role:'user',content:prompt}]})});if(!resp.ok)throw new Error('API '+resp.status);const data=await resp.json();const text=data.content?.find(c=>c.type==='text')?.text||'';const summaryMatch=text.match(/\[요약\]([\s\S]*?)(?=\[|$)/);const specialMatch=text.match(/\[공정별 특이사항\]([\s\S]*?)(?=\[|$)/);const nextMatch=text.match(/\[다음 조립 시 반영사항\]([\s\S]*?)(?=\[|$)/);return{summary:summaryMatch?.[1]?.trim()||text,specialNotes:[specialMatch?.[1]?.trim(),nextMatch?.[1]?.trim()].filter(Boolean).join('\n\n'),fullText:text};}
+async function ensureDriveFolders(session){const now=new Date(session.startTime),year=now.getFullYear()+'년',month=String(now.getMonth()+1).padStart(2,'0')+'월';const rootId=await findOrCreateFolder('공정 개선 로그 시스템',null),yearId=await findOrCreateFolder(year,rootId),monthId=await findOrCreateFolder(month,yearId);const procs=[...new Set(session.entries.map(e=>e.proc))],folderIds={};for(const p of procs){folderIds[p]=await findOrCreateFolder(PROC_NAMES[p]||('공정'+p),monthId);}folderIds['_month']=monthId;return folderIds;}
+async function findOrCreateFolder(name,parentId){let q="name='"+name+"' and mimeType='application/vnd.google-apps.folder' and trashed=false";if(parentId)q+=" and '"+parentId+"' in parents";const r=await fetch('https://www.googleapis.com/drive/v3/files?q='+encodeURIComponent(q)+'&fields=files(id,name)',{headers:{Authorization:'Bearer '+gToken}});const d=await r.json();if(d.files&&d.files.length>0)return d.files[0].id;const body={name,mimeType:'application/vnd.google-apps.folder'};if(parentId)body.parents=[parentId];const cr=await fetch('https://www.googleapis.com/drive/v3/files',{method:'POST',headers:{Authorization:'Bearer '+gToken,'Content-Type':'application/json'},body:JSON.stringify(body)});const cd=await cr.json();return cd.id;}
+async function uploadPhotos(session,folderIds){const result=[],now=new Date(session.startTime),dateStr=now.getFullYear()+String(now.getMonth()+1).padStart(2,'0')+String(now.getDate()).padStart(2,'0');for(let i=0;i<session.entries.length;i++){const entry=session.entries[i],links=[];if(!entry.photos||entry.photos.length===0){result.push([]);continue;}const folderId=folderIds[entry.proc]||folderIds['_month'];for(let j=0;j<entry.photos.length;j++){try{const base64=entry.photos[j],mimeMatch=base64.match(/data:([^;]+);base64,/),mime=mimeMatch?mimeMatch[1]:'image/jpeg',b64data=base64.replace(/^data:[^;]+;base64,/,''),binary=atob(b64data),bytes=new Uint8Array(binary.length);for(let k=0;k<binary.length;k++)bytes[k]=binary.charCodeAt(k);const fname=session.model+'_'+session.serial+'_'+dateStr+'_'+String(i+1).padStart(2,'0')+'_'+String(j+1).padStart(2,'0')+'.jpg',boundary='bound'+Date.now(),metaPart=JSON.stringify({name:fname,parents:[folderId]}),parts=[new TextEncoder().encode('--'+boundary+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+metaPart+'\r\n'),new TextEncoder().encode('--'+boundary+'\r\nContent-Type: '+mime+'\r\n\r\n'),bytes,new TextEncoder().encode('\r\n--'+boundary+'--')],totalLen=parts.reduce((a,p)=>a+p.length,0),combined=new Uint8Array(totalLen);let offset=0;for(const p of parts){combined.set(p,offset);offset+=p.length;}const up=await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,webViewLink',{method:'POST',headers:{Authorization:'Bearer '+gToken,'Content-Type':'multipart/related; boundary='+boundary},body:combined});const ud=await up.json();if(ud.id)links.push(ud.webViewLink||'https://drive.google.com/file/d/'+ud.id+'/view');}catch(e){}}result.push(links);}return result;}
+async function appendToSheets(session,aiResult,photoLinks){await ensureSheetsHeader();const dateStr=formatDate(session.startTime),endStr=formatDate(session.endTime);const sessionRow=[dateStr,endStr,session.model,session.serial,session.worker,session.entries.length,'세션요약',aiResult.summary||'',aiResult.specialNotes||'','',session.note||''];const entryRows=session.entries.map((e,i)=>[dateStr,'',session.model,session.serial,session.worker,'',PROC_LABELS[e.proc]||e.procName,e.desc||'','',(photoLinks[i]||[]).join('\n'),formatTime(e.time)]);const rows=[sessionRow,...entryRows];let resp=await fetch('https://sheets.googleapis.com/v4/spreadsheets/'+sheetsId+'/values/%EC%8B%9C%ED%8A%B81!A1:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS',{method:'POST',headers:{Authorization:'Bearer '+gToken,'Content-Type':'application/json'},body:JSON.stringify({values:rows})});if(!resp.ok)resp=await fetch('https://sheets.googleapis.com/v4/spreadsheets/'+sheetsId+'/values/Sheet1!A1:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS',{method:'POST',headers:{Authorization:'Bearer '+gToken,'Content-Type':'application/json'},body:JSON.stringify({values:rows})});if(!resp.ok)throw new Error('Sheets append 실패 ('+resp.status+')');return'https://docs.google.com/spreadsheets/d/'+sheetsId+'/edit';}
+async function ensureSheetsHeader(){try{const r=await fetch('https://sheets.googleapis.com/v4/spreadsheets/'+sheetsId+'/values/A1:K1',{headers:{Authorization:'Bearer '+gToken}});const d=await r.json();if(d.values&&d.values[0]&&d.values[0][0]==='날짜')return;await fetch('https://sheets.googleapis.com/v4/spreadsheets/'+sheetsId+'/values/A1:K1?valueInputOption=USER_ENTERED',{method:'PUT',headers:{Authorization:'Bearer '+gToken,'Content-Type':'application/json'},body:JSON.stringify({values:[['날짜','종료','모델','시리얼','담당자','항목수','공정','내용','특이사항','사진링크','비고']]})});}catch(e){}}
+function renderHistory(filter){const list=document.getElementById('historyList');let sessions=[...state.sessions];if(filter!=='all')sessions=sessions.filter(s=>s.model===filter);if(sessions.length===0){list.innerHTML='<div class="empty"><div class="empty-icon">📂</div><div>해당 조건의 세션이 없습니다</div></div>';return;}list.innerHTML=sessions.map(s=>{const pc={};(s.entries||[]).forEach(e=>{pc[e.proc]=(pc[e.proc]||0)+1;});const badges=Object.entries(pc).map(([p,c])=>'<span class="entry-tag tag-'+p+'" style="font-size:10px;padding:2px 8px">'+PROC_NAMES[p]+' '+c+'</span>').join('');const sheetsBtn=s.sheetsUrl?'<a href="'+s.sheetsUrl+'" target="_blank" class="sheets-link">📊 Sheets 보기</a>':'';const aiSection=s.aiSummary?'<div class="ai-report" style="margin-top:10px"><div class="ai-report-title">▸ AI 분석</div><div class="ai-report-content">'+s.aiSummary+'</div></div>':'';const entryHtml=(s.entries||[]).map(e=>'<div class="entry-card" style="margin-bottom:8px"><div class="entry-card-header"><span class="entry-tag tag-'+e.proc+'">'+(PROC_LABELS[e.proc]||e.procName)+'</span><span class="entry-time">'+formatTime(e.time)+'</span></div><div class="entry-card-body">'+(e.desc?'<div class="entry-desc">'+e.desc+'</div>':'')+(e.photos&&e.photos.length>0?'<div class="entry-photos">'+e.photos.map(p=>'<img src="'+p+'" onclick="openModal(''+p+'')">').join('')+'</div>':'')+'</div></div>').join('');return'<div class="session-card"><div class="session-card-header" onclick="toggleSession(this)"><div><div style="font-weight:600;font-size:15px">'+s.model+' · '+s.serial+'</div><div class="session-meta">'+formatDate(s.startTime)+' · '+s.worker+'</div><div style="margin-top:6px;display:flex;gap:4px;flex-wrap:wrap">'+badges+'</div></div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px"><span class="count-badge">'+((s.entries||[]).length)+'건</span>'+sheetsBtn+'</div></div><div class="session-card-body">'+entryHtml+aiSection+'<div class="mt-12"><button class="btn btn-danger btn-sm" onclick="deleteSession('+s.id+')" style="width:100%">🗑 세션 삭제</button></div></div></div>';}).join('');}
+function toggleSession(h){h.nextElementSibling.classList.toggle('open');}
+function filterHistory(filter,chip){document.querySelectorAll('.filter-chip').forEach(c=>c.classList.remove('active'));chip.classList.add('active');renderHistory(filter);}
+function searchHistory(keyword){document.querySelectorAll('.filter-chip').forEach(c=>c.classList.remove('active'));if(!keyword.trim()){document.querySelector('.filter-chip').classList.add('active');renderHistory('all');return;}const kw=keyword.trim().toLowerCase(),list=document.getElementById('historyList');const matched=state.sessions.filter(s=>{const txt=[s.model,s.serial,s.worker,s.note||'',...(s.entries||[]).map(e=>e.desc||''),...(s.entries||[]).map(e=>PROC_NAMES[e.proc]||'')].join(' ').toLowerCase();return txt.includes(kw);});if(matched.length===0){list.innerHTML='<div class="empty"><div class="empty-icon">🔍</div><div>검색 결과가 없습니다</div></div>';return;}const orig=state.sessions;state.sessions=matched;renderHistory('all');state.sessions=orig;}
+function deleteSession(id){if(!confirm('이 세션을 삭제하시겠습니까?'))return;state.sessions=state.sessions.filter(s=>s.id!==id);saveLocalData();renderHistory('all');}
+function saveSheetsId(){const val=document.getElementById('sheetsIdInput').value.trim();if(!val){alert('Sheets ID를 입력해주세요.');return;}const match=val.match(/\/spreadsheets\/d\/([a-zA-Z0-9_-]+)/);sheetsId=match?match[1]:val;localStorage.setItem('trinitas_sheets_id',sheetsId);document.getElementById('settingsSheets').textContent='설정됨';document.getElementById('settingsSheetsId').textContent=sheetsId;alert('저장됐습니다.');}
+function exportLocalData(){const blob=new Blob([JSON.stringify(state.sessions,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='trinitas_log_'+formatDate(new Date().toISOString()).replace(/\./g,'-')+'.json';a.click();}
+function clearLocalData(){if(!confirm('로컬 캐시를 모두 삭제하시겠습니까?\n(Google Sheets의 데이터는 삭제되지 않습니다)'))return;localStorage.removeItem('trinitas_sessions_v2');state.sessions=[];alert('초기화됐습니다.');}
+function openModal(src){document.getElementById('modalImg').src=src;document.getElementById('imgModal').classList.add('open');}
+function closeModal(){document.getElementById('imgModal').classList.remove('open');}
+function formatDate(iso){if(!iso)return'-';const d=new Date(iso);return d.getFullYear()+'.'+String(d.getMonth()+1).padStart(2,'0')+'.'+String(d.getDate()).padStart(2,'0');}
+function formatTime(iso){if(!iso)return'-';const d=new Date(iso);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');}
+</script>
+</body>
+</html>
